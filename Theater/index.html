@@ -1,0 +1,273 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval';">
+<title>深渊剧场</title><style>/*STYLE*/</style></head>
+<body>
+<header>
+  <div class="brand"><svg width="39" height="42" viewBox="0 0 40 42" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 2 37 19 20 40 3 19Z M7 16l13 15 13-15M20 2v10"/><path d="m20 11 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="currentColor"/></svg><div>深渊剧场<small>ABYSS  THEATER</small></div></div>
+  <nav id="nav"><button data-tab="cast">角色</button><button data-tab="mas">主线</button><button data-tab="evs">活动与支线</button><button data-tab="star">收藏</button><button data-tab="recent">最近播放</button></nav>
+  <div class="tools"><button id="openStudio" class="previewBtn" title="浏览角色立绘、表情、姿势与配件">立绘预览</button><button id="openDlCenter" title="统一管理立绘与剧情下载">下载中心</button><button id="syncTrans" hidden title="从 AbyssMod 配置的汉化源补全本机全部剧情译文">⬇ 补全汉化</button><button id="refresh" title="重新扫描本地资源">↻ 同步</button><button id="settings">设置</button></div>
+</header>
+<main>
+  <aside>
+    <div class="row"><h2 id="heading">角色图鉴</h2><span id="count"></span></div>
+    <div class="search"><span>⚲</span><input placeholder="搜索角色、剧情名或编号" id="search" maxlength="64"><button id="clear">×</button></div>
+    <div id="groups"></div>
+  </aside>
+  <section id="content">
+    <div id="hero"><div id="panorama"></div><div id="portrait"></div>
+      <div class="description"><small id="eyebrow"></small><h1 id="name"></h1><div id="sub"></div><div class="heroActions"><button class="gold" id="resume"></button><button class="previewBtn" id="heroPreview" hidden>立绘预览</button><button class="dlHero" id="downloadGroup" hidden>⬇ 下载角色素材</button></div></div>
+    </div>
+    <div id="bar"><div id="filters"></div><button id="dlFilterBtn" hidden></button><div class="checks"><label><input type="checkbox" id="showUncached"> 显示未缓存</label><label><input type="checkbox" id="cnOnly"> 仅有汉化</label></div></div>
+    <div id="entries"></div>
+  </section>
+</main>
+<footer><span id="stats">正在整理剧情…</span><div id="dlBar" hidden title="点击查看下载队列"><span id="dlText"></span><div class="dlTrack"><div id="dlFill"></div></div><span id="dlQueueCount" class="dlQueueBadge">0</span><button id="dlCancel">取消</button></div><button id="dlQueueBtn" title="打开下载队列与游戏唤醒面板">⬇ 队列 <span class="dlQueueBadge" id="dlQueueBtnCount" hidden>0</span></button><span id="status"></span></footer>
+<div id="loader"><div class="gem">✦</div><h2>深渊剧场</h2><p id="progress">正在读取本机资源…</p><button id="retry" hidden>重新扫描</button><button id="loaderImportPack" class="packImportCta" hidden>导入资源包 (.dabpack)</button></div>
+<div id="reader" hidden>
+  <div id="scene"><div id="back"></div><div id="stage"></div><canvas id="l2d" hidden></canvas><div id="fxVeil"></div><div id="fxLines" hidden></div><canvas id="fxCanvas" hidden></canvas><div id="fadeOverlay"></div></div>
+  <div id="top"><button id="backBtn">‹ 剧情列表</button><div id="chapter"></div><div class="spacer"></div><button id="replayVoice" title="重播本句语音 (R)" hidden>🔊 语音</button><button id="muteBtn" title="静音 / 恢复声音 (M)">🔊</button><button id="volBtn" title="调节各声道音量">音量</button><button id="panBtn" title="切换画面拖动模式（左键拖动 · 滚轮缩放 · 右键退出）">拖动</button><button id="sizeBtn" title="调整窗口大小与画面比例">画面</button><button id="lang"></button><button id="full">全屏</button><button id="hide">隐藏界面</button></div>
+  <div id="panHintBadge" hidden>拖动模式：左键移动画面 · 滚轮缩放 · 右键取消</div>
+  <div id="volPop" class="hudPop" hidden>
+    <div class="popHead"><span>音量调节</span><button id="volPopMute">静音</button></div>
+    <label class="popRow"><span>语音</span><input type="range" id="qVolVoice" min="0" max="100" value="100"><b id="qVolVoiceVal">100%</b></label>
+    <label class="popRow"><span>背景语音</span><input type="range" id="qVolBgv" min="0" max="100" value="55"><b id="qVolBgvVal">55%</b></label>
+    <label class="popRow"><span>背景音乐</span><input type="range" id="qVolBgm" min="0" max="100" value="35"><b id="qVolBgmVal">35%</b></label>
+    <label class="popRow"><span>音效</span><input type="range" id="qVolSe" min="0" max="100" value="65"><b id="qVolSeVal">65%</b></label>
+  </div>
+  <div id="sizePop" class="hudPop" hidden>
+    <div class="popHead"><span>画面与窗口</span><small id="winCurSize"></small></div>
+    <button id="matchGameSize" class="popPrimary">与游戏内一致</button>
+    <div class="popRowBtns">
+      <button id="winShrink">- 缩小</button>
+      <button id="winFit169" class="accent">16:9 对齐</button>
+      <button id="winGrow">+ 放大</button>
+    </div>
+    <div class="popGrid">
+      <button data-size="960x540">960×540</button>
+      <button data-size="1280x720">1280×720</button>
+      <button data-size="1600x900">1600×900</button>
+      <button data-size="1920x1080">1920×1080</button>
+    </div>
+    <div class="popCustom"><input type="number" id="customW" min="800" max="3840" step="10" placeholder="宽"><span>×</span><input type="number" id="customH" min="450" max="2160" step="10" placeholder="高"><button id="applyCustomSize">应用</button></div>
+    <div class="popDiv" id="l2dZoomWrap">
+      <div class="popHead"><span id="zoomWrapTitle">画面缩放</span><button id="resetZoom">重置位置与缩放</button></div>
+      <label class="popRow"><input type="range" id="qL2dZoom" min="60" max="200" value="100"><b id="qL2dZoomVal">100%</b></label>
+    </div>
+    <div class="popDiv" id="standControls" hidden>
+      <div class="popHead"><label for="standOffset">立绘位置 · 上下微调</label><button id="resetStand">恢复默认</button></div>
+      <label class="popRow"><input type="range" id="standOffset" min="-25" max="25" value="0" aria-label="立绘位置，向左上移，向右下移"><b id="standOffsetVal">0%</b></label>
+    </div>
+    <div class="popHint">点击「拖动」自由拖拽画面 · Ctrl+滚轮缩放 · 双击重置</div>
+  </div>
+  <div id="caption"><div id="speaker"></div><div id="line"></div><div id="original"></div><i>◆</i></div>
+  <div id="bottom"><button id="log">对白</button><button id="prev">‹ 上句</button><input type="range" id="position" min="0" value="0"><span id="counter"></span><button id="next">下句 ›</button><button id="auto">自动</button><button id="speed">4 秒</button><button id="textSpeedBtn" title="切换字幕打字机显现速度">字速：标准</button></div>
+  <div id="history" hidden><div class="row"><h2>对白记录</h2><button id="closeLog">关闭 ×</button></div><div id="lines"></div></div>
+</div>
+<dialog id="prefs">
+ <h2>播放设置</h2>
+ <label>对白显示<select id="language"><option value="cn">中文优先</option><option value="jp">日文原文</option><option value="both">中日双语</option></select></label>
+ <label>文字大小<select id="size"><option value="19">小</option><option value="23">标准</option><option value="28">大</option></select></label>
+ <label>字幕显现速度<select id="textSpeed"><option value="instant">瞬间显示</option><option value="fast">快速</option><option value="normal">标准</option><option value="slow">慢速</option></select></label>
+ <label>自动播放间隔<select id="interval"><option value="2">2 秒</option><option value="4">4 秒</option><option value="6">6 秒</option><option value="9">9 秒</option></select></label>
+ <label>播完接续列表下一段<input type="checkbox" id="chain"></label>
+ <label>氛围光效与后处理（Bloom/色散/柔焦/粒子）<input type="checkbox" id="atmosphere"></label>
+ <h3>AbyssMod 联动设置</h3>
+ <label>启用动态马赛克（关闭即去码）<input type="checkbox" id="dynamicMosaic"></label>
+ <label>无声文本打断当前语音<input type="checkbox" id="voiceInterruption"></label>
+ <h3>声音设置</h3>
+ <label>语音音量<input type="range" id="volVoice" min="0" max="100" value="100"></label>
+ <label>背景语音 (BGV)<input type="range" id="volBgv" min="0" max="100" value="55"></label>
+ <label>背景音乐 (BGM)<input type="range" id="volBgm" min="0" max="100" value="35"></label>
+ <label>音效 (SE)<input type="range" id="volSe" min="0" max="100" value="65"></label>
+ <h3>资源与插件</h3><p id="details"></p>
+ <p>离线播放已直接读取本机 Live2D 模型、原版动作曲线、口型同步及语音/BGV/BGM/SE 缓存。若某段素材尚未缓存，在游戏中播放一次后点「同步」即可自动扩充，也可通过「原生」在已运行游戏中播放。</p>
+ <p>空格 / → 下一句（打字中先显全句）　← 上一句　R 重播语音　M 静音　拖动 自由平移画面（右键退出）　Ctrl+滚轮 缩放　A 自动　H 隐藏　F 全屏　Esc 返回</p>
+ <button class="gold" id="done">完成</button>
+</dialog>
+<dialog id="finish"><small>THE END</small><h2>本段已读完</h2><p id="upnext"></p><div class="row"><button id="return">返回目录</button><button id="again">重播</button><button class="gold" id="continue">下一段 ›</button></div></dialog>
+<div id="studio" hidden>
+  <div id="studioStage" class="checker">
+    <div id="studioBg"></div>
+    <div id="studioViewport">
+      <img id="studioSprite" alt="" hidden>
+      <div id="studioEmpty" hidden>暂无可显示的立绘</div>
+    </div>
+    <div id="studioLoading" hidden>加载中…</div>
+    <div class="studioCleanHint">点击画面或按 H / Esc 恢复界面</div>
+  </div>
+  <div id="studioTop">
+    <button id="studioBack">‹ 返回</button>
+    <div id="studioTitleWrap"><span id="studioTitle">立绘预览</span><span id="studioMeta"></span></div>
+    <div class="spacer"></div>
+    <span id="studioZoomReadout" class="studioBadge">100%</span>
+    <button id="studioReset" title="重置缩放与位置 (R)">重置视图</button>
+    <button id="studioTogglePanel" title="展开或收起右侧控制面板">收起面板</button>
+    <button id="studioHide" title="隐藏界面 (H)">隐藏界面</button>
+    <button id="studioFull" title="切换全屏 (F)">全屏</button>
+  </div>
+  <aside id="studioPanel">
+    <div class="studioPanelHead"><h2>立绘预览</h2><small>SPRITE STUDIO</small></div>
+    <section class="studioSec">
+      <div class="studioSecHead"><h3>角色</h3><span id="studioCharCount"></span></div>
+      <div class="studioSearch"><span>⚲</span><input id="studioSearch" placeholder="搜索角色或编号…" maxlength="64"><button id="studioSearchClear">×</button></div>
+      <div class="studioCharList" id="studioCharList"></div>
+    </section>
+    <section class="studioSec" id="studioStandSec">
+      <div class="studioSecHead"><h3>立绘形态</h3><span id="studioStandCount"></span></div>
+      <div class="studioChips" id="studioStands"></div>
+    </section>
+    <section class="studioSec" id="studioFaceSec">
+      <div class="studioSecHead"><h3>表情</h3><span id="studioFaceCount"></span></div>
+      <div class="studioChips scroll" id="studioFaces"></div>
+    </section>
+    <section class="studioSec" id="studioPoseSec" hidden>
+      <div class="studioSecHead"><h3>姿势</h3></div>
+      <div class="studioChips" id="studioPoses"></div>
+    </section>
+    <section class="studioSec" id="studioPartsSec" hidden>
+      <div class="studioSecHead"><h3>配件 / 图层</h3><button id="studioPartsReset" class="studioMiniBtn">默认</button></div>
+      <div class="studioToggles" id="studioParts"></div>
+    </section>
+    <section class="studioSec">
+      <div class="studioSecHead"><h3>背景</h3><span id="studioBgCount"></span></div>
+      <div class="studioBgGrid" id="studioBgs"></div>
+    </section>
+    <section class="studioSec">
+      <div class="studioSecHead"><h3>缩放与视图</h3></div>
+      <div class="studioRangeRow">
+        <input type="range" id="studioZoom" min="30" max="300" value="100">
+        <b id="studioZoomVal" class="studioRangeVal">100%</b>
+      </div>
+      <div class="studioQuickBtns" id="studioQuickZoom">
+        <button data-z="0.5">50%</button>
+        <button data-z="1">100%</button>
+        <button data-z="1.5">150%</button>
+        <button data-z="reset">重置</button>
+      </div>
+      <div class="studioTip">左键拖动画面 · 滚轮缩放 · 双击重置</div>
+    </section>
+  </aside>
+</div>
+<div id="dlCenter" hidden>
+  <div id="dlCenterHead">
+    <button id="dlCenterBack">‹ 返回</button>
+    <div class="dlCenterTitleWrap">
+      <h2>下载中心</h2>
+      <span id="dlCenterSummary"></span>
+    </div>
+    <div class="spacer"></div>
+    <button id="dlGameFolder" title="选择包含 ドットアビスX.exe 的游戏根目录">游戏目录</button>
+    <button id="dlCenterWake">启动/唤醒游戏</button>
+    <button id="dlCenterOpenQueue">打开队列 <span id="dlCenterQueueBadge" class="dlQueueBadge" hidden>0</span></button>
+    <button id="dlCenterPackBtn" title="导出或载入独立 .dabpack 资源包">资源打包/载入</button>
+    <button id="dlCenterRefresh">↻ 刷新状态</button>
+  </div>
+  <div id="dlCenterTabs"></div>
+  <div id="dlCenterBar">
+    <div class="dlSearch"><span>⚲</span><input id="dlCenterSearch" placeholder="搜索角色、章节或剧情…" maxlength="64"><button id="dlCenterSearchClear">×</button></div>
+    <div id="dlStatusFilters">
+      <button data-st="all" class="on">全部</button>
+      <button data-st="missing">未下载</button>
+      <button data-st="incomplete">待补全</button>
+      <button data-st="complete">已完成</button>
+    </div>
+    <div class="dlBarActions">
+      <button id="dlOneClickArt" hidden>⬇ 一键补齐全部立绘 (0)</button>
+      <button id="dlSelectAllMissing">全选未下载</button>
+      <button id="dlSelectAllCached">全选已下载</button>
+      <button id="dlClearSel">取消选择</button>
+      <button id="dlExportSelected" hidden>打包已选 (0)</button>
+      <button id="dlDownloadSelected" disabled>⬇ 下载已选 (0)</button>
+    </div>
+  </div>
+  <div id="dlCenterBody"></div>
+</div>
+<div id="dlQueuePop" hidden>
+  <div class="dlQueueHead">
+    <h3>下载队列</h3>
+    <span id="dlQueueStatus" class="dlQueueStatus">空闲</span>
+    <div class="spacer"></div>
+    <button id="dlQueueClose" title="关闭">×</button>
+  </div>
+  <div class="dlQueueActions">
+    <button id="dlLaunchGame" class="dlWakeBtn">启动/唤醒游戏</button>
+    <button id="dlClearQueue">清空</button>
+    <button id="dlCancelQueue" class="danger">取消</button>
+  </div>
+  <div class="dlQueueActive" id="dlQueueActive" hidden>
+    <div class="dlQueueActiveRow"><span id="dlActiveTitle"></span><b id="dlActivePct">0%</b></div>
+    <div class="dlQueueTrack"><div class="dlQueueFill" id="dlActiveFill"></div></div>
+    <div class="dlQueueMsg" id="dlActiveMsg"></div>
+  </div>
+  <div class="dlQueueList" id="dlQueueList"><div class="dlQueueEmpty">当前队列为空</div></div>
+</div>
+<div id="packModal" hidden>
+  <div class="packCard">
+    <div class="packHead">
+      <h2>资源打包与载入</h2>
+      <span id="packEnvBadge" class="game">本机游戏模式</span>
+      <div class="spacer"></div>
+      <button id="packClose" title="关闭">×</button>
+    </div>
+    <div class="packTabs" id="packTabs">
+      <button data-ptab="export" class="on">导出资源包</button>
+      <button data-ptab="import">载入与管理资源包</button>
+    </div>
+    <div id="packExportPane">
+      <div class="packLabel">打包范围</div>
+      <div class="packScope" id="packScope">
+        <button data-scope="all" class="on">全部已缓存资源</button>
+        <button data-scope="category">当前分类已下载 (0)</button>
+        <button data-scope="selected">已勾选内容 (0)</button>
+      </div>
+      <div class="packLabel">附加内容</div>
+      <div class="packOpts">
+        <label><input type="checkbox" id="packOptTrans" checked> 包含 AbyssMod 汉化</label>
+        <label><input type="checkbox" id="packOptMaster" checked> 包含主数据名称表</label>
+        <label><input type="checkbox" id="packOptCubism" checked> 包含 Live2D 核心库 (无游戏可播)</label>
+      </div>
+      <div class="packLabel">资源包名称</div>
+      <input id="packTitleInput" placeholder="例如：深渊剧场精选包" maxlength="64">
+      <div class="packLabel">分包大小</div>
+      <div class="packSplitRow">
+        <div class="packSplitBtns" id="packSplitBtns">
+          <button data-split="0" class="on">不分包</button>
+          <button data-split="200">200 MB</button>
+          <button data-split="500">500 MB</button>
+          <button data-split="1024">1 GB</button>
+          <button data-split="2048">2 GB</button>
+        </div>
+        <label class="packSplitCustom" id="packSplitCustomWrap">
+          <input id="packSplitCustom" type="number" min="10" max="10240" step="50" placeholder="自定义">
+          <span>MB</span>
+        </label>
+      </div>
+      <div class="packEstBox">
+        <div id="packEstText">正在估算体积…</div>
+      </div>
+      <div id="packProgWrap" class="packProgWrap" hidden>
+        <div class="packProgTrack"><div id="packProgFill" class="packProgFill"></div></div>
+        <div id="packProgText" class="packProgText">准备中…</div>
+      </div>
+      <div class="packActions">
+        <button id="packStartExport">选择保存位置并开始打包</button>
+        <button id="packCancelOp" hidden>取消</button>
+      </div>
+    </div>
+    <div id="packImportPane" hidden>
+      <div class="packImportBox">
+        <p>导入 <code>.dabpack</code> 资源包后，即使未安装游戏也能离线完整播放剧情、Live2D、语音与立绘。支持一次多选全部 <code>.part</code> 分包批量导入。</p>
+        <button id="packPickImport">选择 .dabpack 资源包导入（支持多选分包）</button>
+        <div id="packImportProgWrap" class="packProgWrap" hidden>
+          <div class="packProgTrack"><div id="packImportProgFill" class="packProgFill"></div></div>
+          <div id="packImportProgText" class="packProgText"></div>
+        </div>
+      </div>
+      <div class="packSecHead"><span>已载入的资源包</span><span id="packInstalledCount"></span></div>
+      <div id="packInstalledList"><div class="packEmpty">尚未导入任何资源包</div></div>
+    </div>
+  </div>
+</div>
+<div id="toast" hidden></div>
+<script>/*SCRIPT*/</script></body></html>

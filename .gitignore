@@ -1,0 +1,34 @@
+# Python bytecode & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Bundled runtimes & vendored wheels (install via requirements.txt)
+Theater/deps/
+Theater/codecs/
+Theater/python/
+
+# Local user state, caches, packs, mods & logs
+Theater/state/
+Theater/packs/
+Theater/mods/
+Theater/config/AbyssMod.cfg
+Theater/assets.json
+Theater/index.json
+Theater/theater.log*
+
+# Compiled binaries & archives (distribute via Releases)
+*.exe
+*.dll
+*.bak
+*.pdb
+*.zip
+*.dabpack
+
+# Editor & OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

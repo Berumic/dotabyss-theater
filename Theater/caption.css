@@ -1,0 +1,1036 @@
+/* ==========================================================================
+   Dot Abyss Theater — Dialogue Box, AdultUI Live2D Subtitles & Reader HUD
+   Faithfully derived from Novel.unity (MessageArea/Normal, MessageArea/R18,
+   TextOnly/Center) and FOT-UDMarugo / TTCuYuanJ SDF material presets.
+   ========================================================================== */
+
+:root {
+  /* Rounded Maru-Gothic / CuYuan font stack matching FOT-UDMarugo_SmallPr6-E & TTCuYuanJ */
+  --novel-font: "FOT-UDMarugo_SmallPr6-E", "TTCuYuanJ", "M PLUS Rounded 1c",
+    "Kosugi Maru", "Hiragino Maru Gothic ProN", "HGMaruGothicMPRO",
+    "YouYuan", "幼圆", "Noto Sans SC", "Yu Gothic UI",
+    "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+
+  /* In-game Novel.unity palette */
+  --novel-divider: rgba(107, 87, 227, 0.78);
+  --novel-divider-glow: rgba(107, 87, 227, 0.55);
+  --novel-marker: #62eef7;
+  --novel-marker-stroke: #2b215c;
+
+  /* Smooth circular SDF-like text outlines (spike-free on CJK glyphs in Chromium/WebView2) */
+  /* R18 / AdultUI dialogue body: deep warm plum-charcoal matching in-game screenshot */
+  --adult-stroke: #32202d;
+  --adult-body-shadow:
+    0.095em 0 0 var(--adult-stroke),
+    -0.095em 0 0 var(--adult-stroke),
+    0 0.095em 0 var(--adult-stroke),
+    0 -0.095em 0 var(--adult-stroke),
+    0.082em 0.048em 0 var(--adult-stroke),
+    -0.082em 0.048em 0 var(--adult-stroke),
+    0.082em -0.048em 0 var(--adult-stroke),
+    -0.082em -0.048em 0 var(--adult-stroke),
+    0.048em 0.082em 0 var(--adult-stroke),
+    -0.048em 0.082em 0 var(--adult-stroke),
+    0.048em -0.082em 0 var(--adult-stroke),
+    -0.048em -0.082em 0 var(--adult-stroke),
+    0.055em 0 0 var(--adult-stroke),
+    -0.055em 0 0 var(--adult-stroke),
+    0 0.055em 0 var(--adult-stroke),
+    0 -0.055em 0 var(--adult-stroke),
+    0 0.09em 0.24em rgba(28, 12, 24, 0.44);
+
+  /* R18 / AdultUI speaker name: FOT-UDMarugo OutLineDarkEmerald (#316c82) */
+  --adult-name-stroke: #295e73;
+  --adult-name-shadow:
+    0.085em 0 0 var(--adult-name-stroke),
+    -0.085em 0 0 var(--adult-name-stroke),
+    0 0.085em 0 var(--adult-name-stroke),
+    0 -0.085em 0 var(--adult-name-stroke),
+    0.06em 0.06em 0 var(--adult-name-stroke),
+    -0.06em 0.06em 0 var(--adult-name-stroke),
+    0.06em -0.06em 0 var(--adult-name-stroke),
+    -0.06em -0.06em 0 var(--adult-name-stroke),
+    0 0.08em 0.2em rgba(15, 36, 48, 0.48);
+
+  /* Normal 2D speaker name: FOT-UDMarugo OutLineBlue (#30395a) */
+  --normal-name-stroke: #2d3657;
+  --normal-name-shadow:
+    0.08em 0 0 var(--normal-name-stroke),
+    -0.08em 0 0 var(--normal-name-stroke),
+    0 0.08em 0 var(--normal-name-stroke),
+    0 -0.08em 0 var(--normal-name-stroke),
+    0.056em 0.056em 0 var(--normal-name-stroke),
+    -0.056em 0.056em 0 var(--normal-name-stroke),
+    0.056em -0.056em 0 var(--normal-name-stroke),
+    -0.056em -0.056em 0 var(--normal-name-stroke),
+    0 0.1em 0.28em rgba(8, 11, 24, 0.65);
+
+  /* TextOnly Center narration: FOT-UDMarugo OutLineDarkBlue (#17293e) */
+  --center-stroke: #17293e;
+  --center-shadow:
+    0.09em 0 0 var(--center-stroke),
+    -0.09em 0 0 var(--center-stroke),
+    0 0.09em 0 var(--center-stroke),
+    0 -0.09em 0 var(--center-stroke),
+    0.064em 0.064em 0 var(--center-stroke),
+    -0.064em 0.064em 0 var(--center-stroke),
+    0.064em -0.064em 0 var(--center-stroke),
+    -0.064em -0.064em 0 var(--center-stroke),
+    0 0.1em 0.3em rgba(5, 10, 22, 0.6);
+}
+
+/* ==========================================================================
+   Keyframes
+   ========================================================================== */
+@keyframes novelMarkerBob {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.95;
+  }
+  50% {
+    transform: translateY(4px) scale(0.92);
+    opacity: 0.62;
+  }
+}
+
+@keyframes novelCaretBlink {
+  0%, 49% {
+    opacity: 0.94;
+  }
+  50%, 100% {
+    opacity: 0.14;
+  }
+}
+
+/* ==========================================================================
+   Shared Reader HUD Structure (Normal 2D & AdultUI Base)
+   ========================================================================== */
+#reader #top,
+#reader #bottom {
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, background 0.25s ease, transform 0.22s ease;
+}
+
+#reader.hud-top #top,
+#reader.hud-pop #top,
+#reader #top:hover,
+#reader #top:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#reader.hud-bottom #bottom,
+#reader #bottom:hover,
+#reader #bottom:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#reader #top {
+  top: 0;
+  padding: 14px clamp(18px, 2.8vw, 38px) 34px;
+  gap: 8px;
+  background: linear-gradient(180deg, rgba(8, 12, 24, 0.72) 0%, rgba(8, 12, 24, 0.26) 58%, transparent 100%);
+}
+
+#reader #top > * {
+  pointer-events: inherit;
+}
+
+#reader #top .spacer {
+  pointer-events: none;
+}
+
+#reader #top button {
+  background: rgba(16, 22, 38, 0.62);
+  border: 1px solid rgba(188, 204, 240, 0.18);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 13px;
+  color: #edf2fc;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
+}
+
+#reader #top button:hover,
+#reader #top button.on {
+  color: #fff;
+  background: rgba(107, 87, 227, 0.44);
+  border-color: rgba(168, 154, 255, 0.56);
+}
+
+#reader #replayVoice.speaking {
+  color: #aef6fc;
+  background: rgba(34, 108, 130, 0.58);
+  border-color: rgba(104, 232, 248, 0.62);
+  box-shadow: 0 0 12px rgba(98, 238, 247, 0.32);
+}
+
+#reader #chapter {
+  font-family: var(--novel-font);
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.94);
+  text-shadow: 0 1px 6px rgba(6, 10, 22, 0.85);
+  letter-spacing: 0.4px;
+}
+
+/* ==========================================================================
+   Shared Caption Base & Reset (overrides theme.css gold box)
+   ========================================================================== */
+#reader #caption {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  cursor: pointer;
+  font-family: var(--novel-font);
+  transition: background 0.3s ease, padding 0.25s ease;
+}
+
+#reader #caption::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+#reader #speaker,
+#reader #line,
+#reader #original {
+  font-family: var(--novel-font);
+  max-width: min(76vw, 1080px);
+  margin-inline: auto;
+}
+
+#reader #line {
+  min-height: 1.62em;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+}
+
+#reader #line.typing::after,
+#reader #caption.typing #line::after {
+  content: "▎";
+  display: inline-block;
+  margin-left: 2px;
+  font-weight: 400;
+  color: var(--novel-marker);
+  -webkit-text-stroke: 0;
+  text-shadow: 0 0 8px rgba(98, 238, 247, 0.72);
+  animation: novelCaretBlink 0.72s steps(1, end) infinite;
+  vertical-align: baseline;
+  pointer-events: none;
+}
+
+#reader.adult-ui #line.typing::after,
+#reader.adult-ui #caption.typing #line::after {
+  color: #fff2fa;
+  text-shadow: 0 0 8px rgba(255, 196, 230, 0.85);
+}
+
+#reader #caption.typing i,
+#reader #caption:has(#line.typing) i {
+  opacity: 0;
+  animation: none;
+}
+
+#reader #original {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  margin-top: 8px;
+  transition: opacity 0.16s ease;
+}
+
+/* Next-line pixel-gem marker (Icon_NovelMarker cyan diamond) */
+#reader #caption i {
+  position: absolute;
+  right: max(9%, calc(50% - 556px));
+  bottom: 54px;
+  font-style: normal;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--novel-marker);
+  text-shadow:
+    1px 0 0 var(--novel-marker-stroke),
+    -1px 0 0 var(--novel-marker-stroke),
+    0 1px 0 var(--novel-marker-stroke),
+    0 -1px 0 var(--novel-marker-stroke),
+    0 0 10px rgba(98, 238, 247, 0.72);
+  animation: novelMarkerBob 1.15s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   MODE 1: Normal 2D Novel Mode (#reader:not(.adult-ui))
+   Matches Novel.unity MessageArea/Normal:
+   - Full-width soft dark Common_Box_Grad backdrop (no hard rectangular frame)
+   - White OutLineBlue (#30395a) speaker name above a luminous indigo-violet
+     horizontal divider Line (#6b57e3 at 70%–80% width)
+   - Crisp readable white dialogue text & integrated sleek bottom strip
+   ========================================================================== */
+#reader:not(.adult-ui) #caption {
+  min-height: clamp(205px, 28vh, 308px);
+  max-height: calc(100vh - 110px);
+  padding: clamp(34px, 4.8vh, 52px) clamp(8%, 11vw, 15%) clamp(58px, 7vh, 72px);
+  background: linear-gradient(
+    180deg,
+    rgba(6, 9, 18, 0) 0%,
+    rgba(6, 9, 18, 0.34) 14%,
+    rgba(7, 10, 20, 0.72) 32%,
+    rgba(7, 10, 20, 0.86) 62%,
+    rgba(6, 9, 18, 0.94) 100%
+  );
+}
+
+/* Speaker nameplate + luminous violet-indigo horizontal divider (Novel.unity Line) */
+#reader:not(.adult-ui) #speaker {
+  position: relative;
+  display: block;
+  max-width: min(80vw, 1140px);
+  margin: 0 auto 14px;
+  padding: 0 2% 11px;
+  font-size: clamp(20px, calc(var(--size) * 1.12), 31px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.05em;
+  color: #ffffff;
+  -webkit-text-stroke: 0.07em var(--normal-name-stroke);
+  paint-order: stroke fill;
+  text-shadow: var(--normal-name-shadow);
+}
+
+#reader:not(.adult-ui) #speaker::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(107, 87, 227, 0.06) 0%,
+    rgba(107, 87, 227, 0.76) 10%,
+    rgba(132, 114, 246, 0.88) 50%,
+    rgba(107, 87, 227, 0.76) 90%,
+    rgba(107, 87, 227, 0.06) 100%
+  );
+  box-shadow: 0 0 10px var(--novel-divider-glow);
+}
+
+#reader:not(.adult-ui) #line {
+  font-size: var(--size);
+  font-weight: 600;
+  line-height: 1.62;
+  letter-spacing: 0.025em;
+  color: #ffffff;
+  text-shadow:
+    0 1.5px 3px rgba(5, 8, 18, 0.94),
+    0 0 10px rgba(6, 10, 22, 0.62);
+}
+
+#reader:not(.adult-ui) #original {
+  font-size: calc(var(--size) * 0.72);
+  font-weight: 500;
+  color: rgba(206, 218, 242, 0.88);
+  text-shadow: 0 1px 4px rgba(5, 8, 18, 0.92);
+}
+
+/* Normal 2D Narration (no speaker: collapse divider & give balanced vertical rhythm) */
+#reader:not(.adult-ui) #caption:not(.center).narration,
+#reader:not(.adult-ui) #caption:not(.center):has(#speaker[hidden]) {
+  padding-top: clamp(54px, 7.6vh, 84px);
+}
+
+/* Normal 2D Bottom Control Strip (seamlessly integrated into bottom gradient) */
+#reader:not(.adult-ui) #bottom {
+  bottom: 0;
+  height: 46px;
+  padding: 0 clamp(4%, 9vw, 12%) 6px;
+  gap: 8px;
+  background: transparent;
+}
+
+#reader:not(.adult-ui) #bottom button {
+  padding: 5px 12px;
+  font-size: 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(176, 192, 232, 0.14);
+  color: rgba(232, 239, 252, 0.9);
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+#reader:not(.adult-ui) #bottom button:hover:not(:disabled),
+#reader:not(.adult-ui) #bottom button.on {
+  color: #ffffff;
+  background: rgba(107, 87, 227, 0.42);
+  border-color: rgba(168, 154, 255, 0.54);
+}
+
+#reader:not(.adult-ui) #bottom #textSpeedBtn {
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 5px 11px;
+  font-size: 12.5px;
+  color: rgba(212, 236, 252, 0.92);
+  border-color: rgba(126, 214, 244, 0.24);
+}
+
+#reader:not(.adult-ui) #bottom #textSpeedBtn:hover,
+#reader:not(.adult-ui) #bottom #textSpeedBtn.on {
+  color: #ffffff;
+  background: rgba(98, 200, 238, 0.28);
+  border-color: rgba(126, 228, 248, 0.56);
+}
+
+#reader:not(.adult-ui) #counter {
+  font-size: 12px;
+  color: rgba(214, 224, 245, 0.78);
+  min-width: 56px;
+  text-align: center;
+}
+
+/* ==========================================================================
+   MODE 2: AdultUI / Live2D Mode (#reader.adult-ui)
+   Matches Novel.unity MessageArea/R18 & in-game screenshot:
+   - NO dark opaque box, NO rectangular border, NO gold outline!
+   - Full-width dreamy translucent pastel ice-lavender bottom veil
+     (exact R18/Box tint rgba(199, 219, 247, 0.50))
+   - Bold rounded pure white text with crisp deep plum-charcoal circular outline
+   - OutLineDarkEmerald (#316c82) speaker badge floating cleanly above text
+   - Minimal auto-fading floating glass control bar & top HUD that stay out of
+     the way of the Live2D CG until hovered
+   ========================================================================== */
+#reader.adult-ui #caption {
+  min-height: clamp(190px, 28vh, 310px);
+  max-height: calc(100vh - 88px);
+  padding: clamp(54px, 8.6vh, 96px) clamp(8%, 12vw, 16%) clamp(44px, 6vh, 62px);
+  background: linear-gradient(
+    180deg,
+    rgba(206, 222, 248, 0) 0%,
+    rgba(204, 220, 248, 0.14) 24%,
+    rgba(201, 219, 247, 0.34) 54%,
+    rgba(198, 217, 247, 0.48) 82%,
+    rgba(195, 214, 245, 0.54) 100%
+  );
+}
+
+/* AdultUI Speaker Nameplate (R18/TextName: OutLineDarkEmerald #316c82) */
+#reader.adult-ui #speaker {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: min(76vw, 1080px);
+  /* Align left edge with the centered #line column */
+  margin: 0 auto 10px max(0px, calc(50% - 540px));
+  padding: 3px 16px 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(36, 84, 104, 0.44) 0%,
+    rgba(49, 108, 130, 0.24) 72%,
+    rgba(49, 108, 130, 0.08) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  font-size: clamp(17px, calc(var(--size) * 0.90), 25px);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.05em;
+  color: #ffffff;
+  -webkit-text-stroke: 0.08em var(--adult-name-stroke);
+  paint-order: stroke fill;
+  text-shadow: var(--adult-name-shadow);
+}
+
+#reader.adult-ui #speaker::after {
+  content: none;
+}
+
+/* AdultUI Dialogue Text (crisp rounded white + warm plum-charcoal circular outline) */
+#reader.adult-ui #line {
+  font-size: calc(var(--size) * 1.08);
+  font-weight: 700;
+  line-height: 1.56;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+  -webkit-text-stroke: 0.095em var(--adult-stroke);
+  paint-order: stroke fill;
+  text-shadow: var(--adult-body-shadow);
+}
+
+/* AdultUI Bilingual Original (legible over bright pastel veil & Live2D CG) */
+#reader.adult-ui #original {
+  font-size: calc(var(--size) * 0.74);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(255, 251, 254, 0.96);
+  -webkit-text-stroke: 0.075em #3b2636;
+  paint-order: stroke fill;
+  text-shadow:
+    0.07em 0 0 #3b2636,
+    -0.07em 0 0 #3b2636,
+    0 0.07em 0 #3b2636,
+    0 -0.07em 0 #3b2636,
+    0.05em 0.05em 0 #3b2636,
+    -0.05em 0.05em 0 #3b2636,
+    0.05em -0.05em 0 #3b2636,
+    -0.05em -0.05em 0 #3b2636,
+    0 0.08em 0.18em rgba(24, 12, 22, 0.42);
+}
+
+/* AdultUI Narration (extra vertical breathing room so text sits cleanly near bottom) */
+#reader.adult-ui #caption:not(.center).narration,
+#reader.adult-ui #caption:not(.center):has(#speaker[hidden]) {
+  padding-top: clamp(74px, 11vh, 122px);
+}
+
+#reader.adult-ui #caption i {
+  bottom: 42px;
+  right: max(9%, calc(50% - 548px));
+  font-size: 14px;
+  color: #72f2fb;
+  text-shadow:
+    1.5px 0 0 #33203b,
+    -1.5px 0 0 #33203b,
+    0 1.5px 0 #33203b,
+    0 -1.5px 0 #33203b,
+    0 0 10px rgba(114, 242, 251, 0.78);
+}
+
+/* AdultUI Auto-Hidden Top HUD (completely invisible until pointer enters top zone) */
+#reader.adult-ui #top {
+  background: linear-gradient(180deg, rgba(24, 16, 30, 0.44) 0%, transparent 100%);
+  padding-bottom: 26px;
+}
+
+#reader.adult-ui #top button {
+  background: rgba(34, 22, 38, 0.56);
+  border: 1px solid rgba(255, 242, 250, 0.26);
+  color: #fffafc;
+}
+
+#reader.adult-ui #top button:hover,
+#reader.adult-ui #top button.on {
+  background: rgba(196, 110, 158, 0.56);
+  border-color: rgba(255, 218, 238, 0.64);
+  color: #fff;
+}
+
+#reader.adult-ui #chapter {
+  text-shadow:
+    0 1px 3px rgba(34, 18, 30, 0.9),
+    0 0 8px rgba(34, 18, 30, 0.55);
+}
+
+/* AdultUI Auto-Hidden Floating Bottom Control Pill (completely invisible until pointer enters bottom zone) */
+#reader.adult-ui #bottom {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  bottom: 8px;
+  width: min(820px, 90vw);
+  height: 36px;
+  padding: 0 12px;
+  gap: 6px;
+  border-radius: 999px;
+  background: rgba(34, 21, 38, 0.74);
+  border: 1px solid rgba(255, 232, 245, 0.32);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 6px 24px rgba(18, 8, 22, 0.34);
+}
+
+/* Floating Volume & Window Size Popovers */
+#reader .hudPop {
+  position: absolute;
+  top: 56px;
+  right: clamp(18px, 2.8vw, 38px);
+  z-index: 8;
+  width: 288px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(14, 19, 34, 0.92);
+  border: 1px solid rgba(158, 174, 228, 0.28);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 14px 40px rgba(4, 7, 16, 0.58);
+  color: #eef3ff;
+  font-family: var(--novel-font);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#reader .hudPop[hidden] {
+  display: none !important;
+}
+
+#reader.adult-ui .hudPop {
+  background: rgba(32, 20, 38, 0.9);
+  border-color: rgba(244, 186, 220, 0.32);
+}
+
+#reader .hudPop .popHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+#reader .hudPop .popHead small {
+  font-weight: 500;
+  font-size: 12px;
+  color: rgba(210, 222, 248, 0.78);
+}
+
+#reader .hudPop .popHead button {
+  padding: 3px 10px;
+  font-size: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #eef3ff;
+}
+
+#reader .hudPop .popHead button:hover,
+#reader .hudPop .popHead button.on {
+  background: rgba(107, 87, 227, 0.52);
+  border-color: rgba(168, 154, 255, 0.62);
+  color: #fff;
+}
+
+#reader.adult-ui .hudPop .popHead button:hover,
+#reader.adult-ui .hudPop .popHead button.on {
+  background: rgba(206, 118, 168, 0.54);
+  border-color: rgba(255, 214, 236, 0.58);
+}
+
+#reader .hudPop .popRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: rgba(232, 240, 255, 0.9);
+}
+
+#reader .hudPop .popRow span {
+  width: 54px;
+  flex: none;
+}
+
+#reader .hudPop .popRow input[type="range"] {
+  flex: 1;
+  accent-color: #8978f5;
+  cursor: pointer;
+}
+
+#reader.adult-ui .hudPop .popRow input[type="range"] {
+  accent-color: #e69bc6;
+}
+
+#reader .hudPop .popRow b {
+  width: 38px;
+  text-align: right;
+  font-weight: 600;
+  font-size: 12px;
+  color: rgba(220, 232, 255, 0.85);
+}
+
+#reader .hudPop .popPrimary {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(90deg, rgba(107, 87, 227, 0.82), rgba(138, 114, 248, 0.82));
+  border: 1px solid rgba(190, 178, 255, 0.52);
+  transition: filter 0.15s ease, transform 0.12s ease;
+}
+
+#reader.adult-ui .hudPop .popPrimary {
+  background: linear-gradient(90deg, rgba(196, 102, 154, 0.86), rgba(226, 134, 184, 0.86));
+  border-color: rgba(255, 218, 238, 0.55);
+}
+
+#reader .hudPop .popPrimary:hover {
+  filter: brightness(1.12);
+}
+
+#reader .hudPop .popGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+#reader .hudPop .popGrid button,
+#reader .hudPop .popCustom button {
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #eef3ff;
+}
+
+#reader .hudPop .popGrid button:hover,
+#reader .hudPop .popCustom button:hover {
+  background: rgba(107, 87, 227, 0.44);
+  border-color: rgba(168, 154, 255, 0.55);
+  color: #fff;
+}
+
+#reader.adult-ui .hudPop .popGrid button:hover,
+#reader.adult-ui .hudPop .popCustom button:hover {
+  background: rgba(206, 118, 168, 0.48);
+  border-color: rgba(255, 214, 236, 0.52);
+}
+
+#reader .hudPop .popCustom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#reader .hudPop .popCustom input {
+  width: 78px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 12px;
+  text-align: center;
+}
+
+#reader .hudPop .popCustom span {
+  color: rgba(220, 230, 255, 0.65);
+  font-size: 12px;
+}
+
+#reader .hudPop .popDiv {
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#reader.adult-ui #bottom button {
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid transparent;
+  color: rgba(255, 245, 252, 0.94);
+}
+
+#reader.adult-ui #bottom button:hover:not(:disabled),
+#reader.adult-ui #bottom button.on {
+  color: #ffffff;
+  background: rgba(212, 122, 172, 0.48);
+  border-color: rgba(255, 220, 240, 0.45);
+}
+
+#reader.adult-ui #bottom #textSpeedBtn {
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 4px 9px;
+  font-size: 11.5px;
+  color: rgba(255, 236, 248, 0.94);
+  border-color: rgba(255, 214, 238, 0.22);
+}
+
+#reader.adult-ui #bottom #textSpeedBtn:hover,
+#reader.adult-ui #bottom #textSpeedBtn.on {
+  color: #ffffff;
+  background: rgba(218, 126, 178, 0.48);
+  border-color: rgba(255, 224, 242, 0.55);
+}
+
+#reader.adult-ui #counter {
+  font-size: 11.5px;
+  color: rgba(255, 238, 248, 0.88);
+  min-width: 48px;
+  text-align: center;
+}
+
+/* ==========================================================================
+   MODE 3: Centered Narration Overlay (#caption.center, messagetextcenter)
+   Matches Novel.unity TextOnly/Center (Box_Grad_Center + OutLineDarkBlue)
+   ========================================================================== */
+#reader #caption.center,
+#reader.adult-ui #caption.center {
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  min-height: clamp(132px, 21vh, 230px);
+  max-height: 62vh;
+  padding: clamp(32px, 5vh, 56px) clamp(10%, 14vw, 18%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 12, 24, 0) 0%,
+    rgba(8, 12, 24, 0.52) 22%,
+    rgba(8, 12, 24, 0.62) 50%,
+    rgba(8, 12, 24, 0.52) 78%,
+    rgba(8, 12, 24, 0) 100%
+  );
+}
+
+#reader #caption.center #speaker {
+  display: none !important;
+}
+
+#reader #caption.center #line {
+  text-align: center;
+  font-size: calc(var(--size) * 1.12);
+  font-weight: 700;
+  line-height: 1.65;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  -webkit-text-stroke: 0.085em var(--center-stroke);
+  paint-order: stroke fill;
+  text-shadow: var(--center-shadow);
+}
+
+#reader #caption.center #original {
+  text-align: center;
+  font-size: calc(var(--size) * 0.76);
+  color: rgba(224, 234, 252, 0.9);
+  -webkit-text-stroke: 0.06em var(--center-stroke);
+  paint-order: stroke fill;
+  text-shadow: 0 1px 6px rgba(5, 10, 22, 0.85);
+}
+
+#reader #caption.center i {
+  bottom: 18%;
+  right: max(12%, calc(50% - 460px));
+}
+
+/* ==========================================================================
+   Sleek Custom Progress Slider (#position)
+   ========================================================================== */
+#reader #position {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+
+#reader #position::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+#reader #position::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #7d6cf2;
+  box-shadow: 0 0 8px rgba(125, 108, 242, 0.65);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+#reader #position:hover::-webkit-slider-thumb {
+  transform: scale(1.18);
+  box-shadow: 0 0 12px rgba(138, 124, 255, 0.9);
+}
+
+#reader.adult-ui #position::-webkit-slider-runnable-track {
+  height: 3px;
+  background: rgba(255, 240, 248, 0.26);
+}
+
+#reader.adult-ui #position::-webkit-slider-thumb {
+  width: 11px;
+  height: 11px;
+  margin-top: -4px;
+  background: #fffafc;
+  border: 2px solid #e292be;
+  box-shadow: 0 0 8px rgba(235, 148, 196, 0.72);
+}
+
+/* ==========================================================================
+   Backlog / History Panel (#history) — Harmonious in Normal & AdultUI
+   ========================================================================== */
+#reader #history {
+  z-index: 6;
+  width: min(540px, 68vw);
+  padding: 24px 24px 18px;
+  background: rgba(13, 18, 32, 0.92);
+  border-right: 1px solid rgba(130, 120, 232, 0.28);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 12px 0 48px rgba(4, 7, 16, 0.62);
+}
+
+#reader #history h2 {
+  font-family: var(--novel-font);
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 1px;
+}
+
+#reader #history #closeLog {
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(190, 204, 240, 0.18);
+}
+
+#reader #history #closeLog:hover {
+  background: rgba(107, 87, 227, 0.42);
+  border-color: rgba(168, 154, 255, 0.52);
+  color: #fff;
+}
+
+#reader #lines {
+  margin-top: 14px;
+  font-family: var(--novel-font);
+}
+
+#reader #lines button {
+  width: 100%;
+  text-align: left;
+  padding: 13px 14px;
+  border-radius: 10px;
+  margin-bottom: 4px;
+  line-height: 1.68;
+  font-size: 15px;
+  color: rgba(242, 246, 255, 0.94);
+  white-space: pre-line;
+  border-bottom: 1px solid rgba(140, 154, 204, 0.14);
+  transition: background 0.16s ease;
+}
+
+#reader #lines button:hover {
+  background: rgba(107, 87, 227, 0.16);
+  color: #ffffff;
+}
+
+#reader #lines button.on {
+  background: rgba(107, 87, 227, 0.24);
+  box-shadow: inset 3px 0 0 #8978f5;
+  color: #ffffff;
+}
+
+#reader #lines small {
+  font-family: var(--novel-font);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  color: #7ee4f2;
+  margin-bottom: 4px;
+}
+
+/* AdultUI harmonious warm-plum backlog tint */
+#reader.adult-ui #history {
+  background: rgba(28, 18, 32, 0.88);
+  border-right-color: rgba(232, 168, 208, 0.26);
+}
+
+#reader.adult-ui #history #closeLog:hover {
+  background: rgba(206, 118, 168, 0.46);
+  border-color: rgba(255, 214, 236, 0.5);
+}
+
+#reader.adult-ui #lines button {
+  border-bottom-color: rgba(235, 190, 218, 0.14);
+}
+
+#reader.adult-ui #lines button:hover {
+  background: rgba(214, 134, 182, 0.16);
+}
+
+#reader.adult-ui #lines button.on {
+  background: rgba(214, 134, 182, 0.24);
+  box-shadow: inset 3px 0 0 #e69bc6;
+}
+
+#reader.adult-ui #lines small {
+  color: #9be8f2;
+}
+
+/* ==========================================================================
+   Clean / Hide UI Mode (#reader.clean)
+   ========================================================================== */
+#reader.clean > :not(#scene) {
+  display: none !important;
+}
+
+/* ==========================================================================
+   Responsive Adjustments (compact 930x620 window & narrow viewports)
+   ========================================================================== */
+@media (max-width: 1100px) {
+  #reader:not(.adult-ui) #caption {
+    padding: 28px 6% 56px;
+  }
+  #reader.adult-ui #caption {
+    padding: 48px 7% 46px;
+  }
+  #reader.adult-ui #speaker {
+    margin-left: 0;
+  }
+  #reader #caption i {
+    right: 5%;
+  }
+  #reader:not(.adult-ui) #bottom {
+    padding-inline: 3%;
+    gap: 5px;
+  }
+  #reader #top {
+    padding: 12px 14px 32px;
+    gap: 6px;
+  }
+}
+
+@media (max-height: 700px) {
+  #reader:not(.adult-ui) #caption {
+    min-height: 172px;
+    padding-top: 26px;
+    padding-bottom: 52px;
+  }
+  #reader.adult-ui #caption {
+    min-height: 164px;
+    padding-top: 44px;
+    padding-bottom: 42px;
+  }
+  #reader #caption i {
+    bottom: 46px;
+  }
+  #reader.adult-ui #caption i {
+    bottom: 38px;
+  }
+}

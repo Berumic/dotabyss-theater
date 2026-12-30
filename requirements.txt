@@ -1,0 +1,8 @@
+# Dot Abyss Theater runtime dependencies (Windows x64, Python 3.12 recommended)
+UnityPy==1.25.4
+pillow==13.0.0
+pywebview==6.2.1
+cridecoder==0.3.9
+msgpack==1.2.4
+lz4==4.4.5
+pythonnet==3.2.1
